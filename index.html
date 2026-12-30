@@ -1907,20 +1907,21 @@ Mỗi câu hỏi BẮT BUỘC có đúng 4 đáp án lựa chọn (options) và 
         return;
       }
       try {
+        // Xuất file mẫu đúng chuẩn Wayground / Quizizz (Question Text, Question Type, Option 1-5, Correct Answer, Time in seconds)
         const templateRows = [
-          ['Câu hỏi', 'Đáp án A', 'Đáp án B', 'Đáp án C', 'Đáp án D', 'Đáp án đúng', 'Thời gian (giây)'],
-          ['Thủ đô của Việt Nam là thành phố nào?', 'TP. Hồ Chí Minh', 'Hà Nội', 'Đà Nẵng', 'Huế', 'B', 15],
-          ['Kết quả của phép tính 12 x 5 bằng bao nhiêu?', '50', '55', '60', '65', 'C', 15],
-          ['Ngôn ngữ nào dùng để tạo cấu trúc trang web?', 'HTML', 'Photoshop', 'Excel', 'PowerPoint', 'A', 20]
+          ['Question Text', 'Question Type', 'Option 1', 'Option 2', 'Option 3', 'Option 4', 'Option 5', 'Correct Answer', 'Time in seconds'],
+          ['Tổ chức nào sau đây được thành lập (1945) với mục tiêu duy trì hòa bình và an ninh quốc tế?', 'Multiple Choice', 'Tổ chức Hiệp ước Bắc Đại Tây Dương.', 'Hiệp hội Đông Nam Á.', 'Tổ chức Hiệp ước Vác-sa-va.', 'Liên hợp quốc.', '', 4, 15],
+          ['Kết quả của phép tính 12 x 5 bằng bao nhiêu?', 'Multiple Choice', '50', '55', '60', '65', '', 3, 15],
+          ['Ngôn ngữ nào dùng để tạo cấu trúc trang web?', 'Multiple Choice', 'HTML', 'Photoshop', 'Excel', 'PowerPoint', '', 1, 20]
         ];
         const ws = XLSX.utils.aoa_to_sheet(templateRows);
         ws['!cols'] = [
-          { wch: 44 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 18 }
+          { wch: 48 }, { wch: 16 }, { wch: 24 }, { wch: 24 }, { wch: 24 }, { wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 16 }
         ];
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'CauHoi');
+        XLSX.utils.book_append_sheet(wb, ws, 'Questions');
         XLSX.writeFile(wb, 'Wayground_Qizi_Mau_Cau_Hoi.xlsx');
-        showToast('Đã tải file Excel mẫu thành công!', 'success');
+        showToast('Đã tải file Excel mẫu chuẩn Wayground/Quizizz!', 'success');
       } catch (err) {
         console.error('Excel template error:', err);
         showToast('Lỗi tạo file mẫu: ' + err.message, 'error');
@@ -1950,6 +1951,91 @@ Mỗi câu hỏi BẮT BUỘC có đúng 4 đáp án lựa chọn (options) và 
       if (file) processExcelFile(file);
     };
 
+    /**
+     * Tự động dò tên cột trong dòng tiêu đề Excel.
+     * Hỗ trợ cả mẫu chuẩn Wayground/Quizizz:
+     *   Question Text | Question Type | Option 1 | Option 2 | Option 3 | Option 4 | Option 5 | Correct Answer | Time in seconds
+     * và mẫu tiếng Việt:
+     *   Câu hỏi | Đáp án A | Đáp án B | Đáp án C | Đáp án D | Đáp án đúng | Thời gian
+     */
+    function detectExcelColumns(rawRows) {
+      const maxScan = Math.min(rawRows.length, 5);
+      for (let r = 0; r < maxScan; r++) {
+        const row = rawRows[r];
+        if (!Array.isArray(row)) continue;
+        const headers = row.map((cell) => String(cell ?? '').trim().toLowerCase().replace(/\s+/g, ' '));
+
+        const colMap = {
+          question: -1,
+          opt1: -1,
+          opt2: -1,
+          opt3: -1,
+          opt4: -1,
+          answer: -1,
+          time: -1
+        };
+
+        headers.forEach((h, idx) => {
+          if (!h) return;
+          if (colMap.question === -1 && (h === 'question text' || h === 'question' || h.includes('câu hỏi') || h.includes('cau hoi'))) {
+            colMap.question = idx;
+          } else if (colMap.opt1 === -1 && (h === 'option 1' || h === 'option a' || h === 'đáp án 1' || h === 'đáp án a' || h === 'dap an 1' || h === 'dap an a' || h === 'a')) {
+            colMap.opt1 = idx;
+          } else if (colMap.opt2 === -1 && (h === 'option 2' || h === 'option b' || h === 'đáp án 2' || h === 'đáp án b' || h === 'dap an 2' || h === 'dap an b' || h === 'b')) {
+            colMap.opt2 = idx;
+          } else if (colMap.opt3 === -1 && (h === 'option 3' || h === 'option c' || h === 'đáp án 3' || h === 'đáp án c' || h === 'dap an 3' || h === 'dap an c' || h === 'c')) {
+            colMap.opt3 = idx;
+          } else if (colMap.opt4 === -1 && (h === 'option 4' || h === 'option d' || h === 'đáp án 4' || h === 'đáp án d' || h === 'dap an 4' || h === 'dap an d' || h === 'd')) {
+            colMap.opt4 = idx;
+          } else if (colMap.answer === -1 && (h.includes('correct') || h.includes('đáp án đúng') || h.includes('dap an dung') || h === 'answer' || h === 'kết quả')) {
+            colMap.answer = idx;
+          } else if (colMap.time === -1 && (h.includes('time') || h.includes('thời gian') || h.includes('thoi gian') || h.includes('giây'))) {
+            colMap.time = idx;
+          }
+        });
+
+        // Khớp được ít nhất cột câu hỏi và 2 cột đáp án -> xác nhận đây là dòng tiêu đề
+        if (colMap.question !== -1 && colMap.opt1 !== -1 && colMap.opt2 !== -1) {
+          return { startRow: r + 1, colMap };
+        }
+      }
+
+      // Fallback nếu file không có dòng tiêu đề chuẩn
+      const firstRow = (rawRows[0] || []).map((cell) => String(cell ?? '').trim().toLowerCase());
+      const hasStt = firstRow[0] === 'stt' || firstRow[0] === 'no' || firstRow[0] === '#';
+      const offset = hasStt ? 1 : 0;
+      return {
+        startRow: hasStt ? 1 : 0,
+        colMap: {
+          question: offset,
+          opt1: offset + 1,
+          opt2: offset + 2,
+          opt3: offset + 3,
+          opt4: offset + 4,
+          answer: offset + 5,
+          time: offset + 6
+        }
+      };
+    }
+
+    function parseCorrectAnswerIndex(rawAns, options) {
+      if (!rawAns) return 0;
+      // Hỗ trợ trường hợp ô đáp án ghi nhiều số như "1,2" -> lấy đáp án đầu tiên
+      const token = String(rawAns).split(/[,;|]/)[0].trim();
+      const upper = token.toUpperCase();
+
+      if (upper === '1' || upper === 'A' || upper === 'OPTION 1' || upper === 'OPTION A') return 0;
+      if (upper === '2' || upper === 'B' || upper === 'OPTION 2' || upper === 'OPTION B') return 1;
+      if (upper === '3' || upper === 'C' || upper === 'OPTION 3' || upper === 'OPTION C') return 2;
+      if (upper === '4' || upper === 'D' || upper === 'OPTION 4' || upper === 'OPTION D') return 3;
+
+      // Kiểm tra nếu người dùng ghi thẳng nội dung đáp án đúng
+      const matchedIdx = options.findIndex((o) => o.trim().toLowerCase() === token.toLowerCase());
+      if (matchedIdx >= 0) return matchedIdx;
+
+      return 0;
+    }
+
     async function processExcelFile(file) {
       if (typeof XLSX === 'undefined') {
         showToast('Thư viện đọc Excel chưa sẵn sàng. Hãy tải lại trang!', 'error');
@@ -1969,23 +2055,7 @@ Mỗi câu hỏi BẮT BUỘC có đúng 4 đáp án lựa chọn (options) và 
           return;
         }
 
-        // Tự động nhận diện dòng tiêu đề và cột STT (nếu người dùng có thêm cột STT ở đầu)
-        let startRow = 0;
-        let colOffset = 0;
-        const firstRow = rawRows[0].map((cell) => String(cell || '').trim().toLowerCase());
-        const looksLikeHeader = firstRow.some((h) =>
-          h.includes('câu hỏi') || h.includes('cau hoi') || h.includes('question') ||
-          h.includes('đáp án') || h.includes('dap an') || h.includes('option') ||
-          h === 'stt' || h === 'no'
-        );
-
-        if (looksLikeHeader) {
-          startRow = 1;
-          if (firstRow[0] === 'stt' || firstRow[0] === 'no' || firstRow[0] === '#') {
-            colOffset = 1;
-          }
-        }
-
+        const { startRow, colMap } = detectExcelColumns(rawRows);
         const importedQuestions = [];
         let skippedCount = 0;
 
@@ -1993,44 +2063,34 @@ Mỗi câu hỏi BẮT BUỘC có đúng 4 đáp án lựa chọn (options) và 
           const row = rawRows[r];
           if (!Array.isArray(row)) continue;
 
-          const qText = String(row[colOffset] ?? '').trim();
-          const optA = String(row[colOffset + 1] ?? '').trim();
-          const optB = String(row[colOffset + 2] ?? '').trim();
-          const optC = String(row[colOffset + 3] ?? '').trim();
-          const optD = String(row[colOffset + 4] ?? '').trim();
-          const rawAns = String(row[colOffset + 5] ?? '').trim();
-          const rawTime = Number(row[colOffset + 6]);
+          const qText = colMap.question >= 0 ? String(row[colMap.question] ?? '').trim() : '';
+          const opt1 = colMap.opt1 >= 0 ? String(row[colMap.opt1] ?? '').trim() : '';
+          const opt2 = colMap.opt2 >= 0 ? String(row[colMap.opt2] ?? '').trim() : '';
+          const opt3 = colMap.opt3 >= 0 ? String(row[colMap.opt3] ?? '').trim() : '';
+          const opt4 = colMap.opt4 >= 0 ? String(row[colMap.opt4] ?? '').trim() : '';
+          const rawAns = colMap.answer >= 0 ? String(row[colMap.answer] ?? '').trim() : '';
+          const rawTimeStr = colMap.time >= 0 ? String(row[colMap.time] ?? '').trim() : '';
 
           // Bỏ qua dòng hoàn toàn trống
-          if (!qText && !optA && !optB && !optC && !optD) continue;
+          if (!qText && !opt1 && !opt2 && !opt3 && !opt4) continue;
 
           // Cần ít nhất nội dung câu hỏi và 2 đáp án hợp lệ
-          if (!qText || (!optA && !optB)) {
+          if (!qText || (!opt1 && !opt2)) {
             skippedCount++;
             continue;
           }
 
           const options = [
-            optA || 'Lựa chọn A',
-            optB || 'Lựa chọn B',
-            optC || 'Lựa chọn C',
-            optD || 'Lựa chọn D'
+            opt1 || 'Lựa chọn A',
+            opt2 || 'Lựa chọn B',
+            opt3 || 'Lựa chọn C',
+            opt4 || 'Lựa chọn D'
           ];
 
-          // Hỗ trợ định dạng đáp án đúng linh hoạt: A/B/C/D, 1/2/3/4, hoặc khớp nội dung đáp án
-          let correctIndex = 0;
-          const ansUpper = rawAns.toUpperCase();
-          if (ansUpper === 'A' || ansUpper === '1') correctIndex = 0;
-          else if (ansUpper === 'B' || ansUpper === '2') correctIndex = 1;
-          else if (ansUpper === 'C' || ansUpper === '3') correctIndex = 2;
-          else if (ansUpper === 'D' || ansUpper === '4') correctIndex = 3;
-          else if (rawAns) {
-            const matchedIdx = options.findIndex((o) => o.toLowerCase() === rawAns.toLowerCase());
-            if (matchedIdx >= 0) correctIndex = matchedIdx;
-          }
-
-          const timeLimit = Number.isFinite(rawTime) && rawTime >= 5 && rawTime <= 120
-            ? Math.round(rawTime)
+          const correctIndex = parseCorrectAnswerIndex(rawAns, options);
+          const parsedTime = parseInt(rawTimeStr.replace(/[^\d]/g, ''), 10);
+          const timeLimit = Number.isFinite(parsedTime) && parsedTime >= 5 && parsedTime <= 300
+            ? parsedTime
             : (state.editorQuiz.defaultTime || 15);
 
           importedQuestions.push({
@@ -2042,7 +2102,7 @@ Mỗi câu hỏi BẮT BUỘC có đúng 4 đáp án lựa chọn (options) và 
         }
 
         if (importedQuestions.length === 0) {
-          showToast('Không đọc được câu hỏi hợp lệ nào. Hãy tải file Excel mẫu để xem đúng thứ tự cột!', 'warning');
+          showToast('Không đọc được câu hỏi hợp lệ nào. Hãy kiểm tra lại tên cột trong file Excel!', 'warning');
           return;
         }
 
@@ -2182,7 +2242,7 @@ Mỗi câu hỏi BẮT BUỘC có đúng 4 đáp án lựa chọn (options) và 
               <span class="px-3 py-1 rounded-xl bg-violet-600 text-white font-display font-bold text-xs">Câu ${qIdx + 1}</span>
               <select onchange="updateQuestionField(${qIdx}, 'timeLimit', this.value)"
                 class="px-2.5 py-1 rounded-xl bg-[#0f1021] border border-white/15 text-xs text-slate-200 focus:outline-none">
-                ${[10, 12, 15, 20, 30, 45].map((t) => `<option value="${t}" ${(q.timeLimit || 15) === t ? 'selected' : ''}>⏱ ${t} giây</option>`).join('')}
+                ${Array.from(new Set([10, 12, 15, 20, 30, 45, 60, Number(q.timeLimit) || 15])).sort((a, b) => a - b).map((t) => `<option value="${t}" ${(Number(q.timeLimit) || 15) === t ? 'selected' : ''}>⏱ ${t} giây</option>`).join('')}
               </select>
             </div>
             <div class="flex items-center gap-1.5">
@@ -2366,7 +2426,7 @@ Mỗi câu hỏi BẮT BUỘC có đúng 4 đáp án lựa chọn (options) và 
               <div class="text-3xl mb-2">📂</div>
               <div class="font-display font-bold text-sm text-white">Bấm để chọn file Excel hoặc kéo thả vào đây</div>
               <p class="text-xs text-slate-400 mt-1.5">
-                Thứ tự cột: <span class="text-emerald-300 font-semibold">Câu hỏi | Đáp án A | Đáp án B | Đáp án C | Đáp án D | Đáp án đúng (A/B/C/D hoặc 1-4) | Thời gian (tùy chọn)</span>
+                Tự động nhận diện mẫu chuẩn: <span class="text-emerald-300 font-semibold">Question Text | Question Type | Option 1–4 (Option 5) | Correct Answer (1-4 hoặc A-D) | Time in seconds</span>
               </p>
             </label>
           </div>
