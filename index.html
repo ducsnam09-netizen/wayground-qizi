@@ -225,22 +225,39 @@
   <div id="modal-start-quiz" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="w-full max-w-md rounded-3xl bg-[#181a33] border border-white/15 shadow-2xl overflow-hidden animate-pop">
       <div id="start-quiz-banner" class="p-6 bg-gradient-to-br from-violet-600 to-fuchsia-600 relative">
-        <button onclick="closeStartModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 flex items-center justify-center text-white transition">✕</button>
-        <span id="start-quiz-cat" class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/25 text-white mb-2">Danh mục</span>
-        <h3 id="start-quiz-title" class="font-display font-extrabold text-2xl text-white leading-snug">Tên bài thi</h3>
-        <p id="start-quiz-meta" class="text-white/85 text-xs mt-1.5">10 câu hỏi • Không cần đăng nhập</p>
+        <button onclick="closeStartModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 flex items-center justify-center text-white transition">✕</button>
+        <span id="start-quiz-cat" class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/30 text-white">Tổng hợp</span>
+        <h3 id="start-quiz-title" class="font-display font-extrabold text-xl text-white mt-2 pr-6 leading-snug">Tên bài thi</h3>
+        <p id="start-quiz-meta" class="text-xs text-white/90 mt-1.5">Không cần đăng nhập</p>
       </div>
+
       <div class="p-6 space-y-4">
         <div>
-          <label class="block text-sm font-semibold text-slate-200 mb-1.5">Tên hiển thị trên Bảng xếp hạng</label>
-          <input id="player-name-input" type="text" maxlength="28" placeholder="VD: Minh Khôi, ProGamer99..."
-            class="w-full px-4 py-3 rounded-2xl bg-[#0f1021] border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/30 transition" />
-          <p class="text-[11px] text-slate-400 mt-1.5">Người chơi không cần đăng nhập. Để trống sẽ tự đặt tên ngẫu nhiên.</p>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Tên hiển thị trên Bảng xếp hạng (không bắt buộc)</label>
+          <input id="player-name-input" type="text" maxlength="28" placeholder="Nhập biệt danh hoặc để trống..."
+            onkeydown="if(event.key==='Enter'){event.preventDefault();confirmStartGame();}"
+            class="w-full px-4 py-3 rounded-2xl bg-[#0f1021] border border-white/15 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-violet-400" />
         </div>
 
-        <div class="p-3.5 rounded-2xl bg-violet-500/10 border border-violet-400/20 flex items-center gap-3 text-xs text-violet-200">
-          <span class="text-lg">⚡</span>
-          <span>Chế độ tốc độ: Khi chọn đáp án, hệ thống hiện kết quả <strong>0.5 giây</strong> rồi lập tức chuyển sang câu tiếp theo!</span>
+        <div class="p-3.5 rounded-2xl bg-violet-500/10 border border-violet-400/20 space-y-2.5 text-xs text-violet-200">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold flex items-center gap-1.5">
+              <span>⚡</span>
+              <span>Tốc độ qua câu (hiện đáp án)</span>
+            </span>
+            <span id="speed-value-label" class="px-2.5 py-0.5 rounded-full bg-violet-500/30 border border-violet-400/40 font-display font-bold text-white">0.5 giây</span>
+          </div>
+          <input id="speed-range-input" type="range" min="200" max="3000" step="100" value="500"
+            oninput="setAnswerRevealMs(this.value)"
+            class="w-full accent-violet-500 cursor-pointer" />
+          <div class="grid grid-cols-6 gap-1.5">
+            <button type="button" data-speed-preset="300" onclick="setAnswerRevealMs(300)" class="speed-preset-btn py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 font-semibold transition">0.3s</button>
+            <button type="button" data-speed-preset="500" onclick="setAnswerRevealMs(500)" class="speed-preset-btn py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 font-semibold transition">0.5s</button>
+            <button type="button" data-speed-preset="1000" onclick="setAnswerRevealMs(1000)" class="speed-preset-btn py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 font-semibold transition">1.0s</button>
+            <button type="button" data-speed-preset="1500" onclick="setAnswerRevealMs(1500)" class="speed-preset-btn py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 font-semibold transition">1.5s</button>
+            <button type="button" data-speed-preset="2000" onclick="setAnswerRevealMs(2000)" class="speed-preset-btn py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 font-semibold transition">2.0s</button>
+            <button type="button" data-speed-preset="3000" onclick="setAnswerRevealMs(3000)" class="speed-preset-btn py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 font-semibold transition">3.0s</button>
+          </div>
         </div>
 
         <!-- Tùy chọn xáo trộn câu hỏi & đáp án (mặc định bật sẵn) -->
@@ -417,6 +434,7 @@
       playerName: '',
       shuffleQuestions: true,
       shuffleAnswers: true,
+      answerRevealMs: ANSWER_REVEAL_MS,
       game: {
         quiz: null,
         currentIndex: 0,
@@ -679,11 +697,14 @@
       try {
         const snap = await getDoc(ref);
         if (!snap.exists()) return;
-        const data = snap.data();
+        const data = snap.data() || {};
 
-        // 1. Khôi phục tên người chơi gần nhất
+        // 1. Khôi phục tên người chơi gần nhất & tốc độ chuyển câu đã lưu
         if (data.playerName) {
           state.playerName = data.playerName;
+        }
+        if (typeof data.answerRevealMs === 'number' && data.answerRevealMs >= 200 && data.answerRevealMs <= 3000) {
+          state.answerRevealMs = data.answerRevealMs;
         }
 
         // 2. Khôi phục tài khoản Creator đã đăng nhập trên thiết bị này
@@ -1372,6 +1393,7 @@
       const saEl = document.getElementById('toggle-shuffle-answers');
       if (sqEl) sqEl.checked = state.shuffleQuestions;
       if (saEl) saEl.checked = state.shuffleAnswers;
+      syncSpeedControlsUI();
 
       // Hiển thị tùy chọn tiếp tục nếu thiết bị đang có tiến trình dở cho đúng bài thi này
       const resumeBox = document.getElementById('start-quiz-resume-box');
@@ -1402,15 +1424,70 @@
       modal.classList.remove('flex');
     };
 
+    function formatSpeedSeconds(ms) {
+      return (ms / 1000).toFixed(1);
+    }
+
+    function syncSpeedControlsUI() {
+      const ms = state.answerRevealMs;
+      const secText = formatSpeedSeconds(ms);
+
+      const labelEl = document.getElementById('speed-value-label');
+      if (labelEl) labelEl.textContent = `${secText} giây`;
+
+      const rangeEl = document.getElementById('speed-range-input');
+      if (rangeEl) rangeEl.value = String(ms);
+
+      document.querySelectorAll('.speed-preset-btn').forEach((btn) => {
+        const isActive = Number(btn.dataset.speedPreset) === ms;
+        btn.className = `speed-preset-btn py-1 rounded-lg border font-semibold transition ${
+          isActive
+            ? 'bg-violet-600 border-violet-400 text-white shadow'
+            : 'bg-white/5 hover:bg-white/15 border-white/10 text-violet-200'
+        }`;
+      });
+
+      const hudSelect = document.getElementById('hud-speed-select');
+      if (hudSelect) {
+        if (!Array.from(hudSelect.options).some((opt) => Number(opt.value) === ms)) {
+          const customOpt = document.createElement('option');
+          customOpt.value = String(ms);
+          customOpt.textContent = `⚡ ${secText}s`;
+          hudSelect.appendChild(customOpt);
+        }
+        hudSelect.value = String(ms);
+      }
+    }
+
+    let speedSaveDebounce = null;
+    window.setAnswerRevealMs = function (rawMs) {
+      const clamped = Math.min(3000, Math.max(200, Math.round(Number(rawMs) / 100) * 100 || ANSWER_REVEAL_MS));
+      state.answerRevealMs = clamped;
+      syncSpeedControlsUI();
+
+      // Lưu tốc độ chuyển câu yêu thích lên server (debounce tránh ghi liên tục khi kéo thanh trượt)
+      clearTimeout(speedSaveDebounce);
+      speedSaveDebounce = setTimeout(() => {
+        saveDeviceSessionPatch({ answerRevealMs: clamped });
+      }, 300);
+    };
+
     window.confirmStartGame = function () {
-      const rawName = document.getElementById('player-name-input').value.trim();
-      state.playerName = rawName || `Khách #${Math.floor(1000 + Math.random() * 9000)}`;
+      const quiz = state.pendingQuizToStart;
+      if (!quiz) return;
+
+      const nameInput = document.getElementById('player-name-input');
+      const rawName = (nameInput?.value || '').trim();
+      state.playerName = rawName || state.playerName || `Khách #${Math.floor(1000 + Math.random() * 9000)}`;
+
       const sqEl = document.getElementById('toggle-shuffle-questions');
       const saEl = document.getElementById('toggle-shuffle-answers');
       state.shuffleQuestions = sqEl ? sqEl.checked : true;
       state.shuffleAnswers = saEl ? saEl.checked : true;
+
+      saveDeviceSessionPatch({ playerName: state.playerName });
       closeStartModal();
-      startGame(state.pendingQuizToStart, {
+      startGame(quiz, {
         shuffleQuestions: state.shuffleQuestions,
         shuffleAnswers: state.shuffleAnswers
       });
@@ -1699,7 +1776,7 @@
         }
       }
 
-      // Đợi đúng 0.5 giây rồi chuyển sang câu kế tiếp
+      // Đợi đúng thời gian người dùng đã chọn (mặc định 0.5 giây) rồi chuyển sang câu kế tiếp
       state.game.advanceTimeout = setTimeout(() => {
         state.game.isRevealing = false;
         if (state.game.currentIndex + 1 < state.game.quiz.questions.length) {
@@ -1709,7 +1786,7 @@
         } else {
           finishGame();
         }
-      }, ANSWER_REVEAL_MS);
+      }, state.answerRevealMs);
     };
 
     window.exitGamePrompt = function () {
@@ -1817,6 +1894,10 @@
         ? 'text-base sm:text-xl leading-relaxed'
         : (qLength > 85 ? 'text-lg sm:text-2xl leading-snug' : 'text-xl sm:text-3xl leading-snug');
       const questionAlignClass = isMultiLine ? 'text-left w-full' : 'text-center';
+      const baseSpeedPresets = [200, 300, 500, 800, 1000, 1500, 2000, 3000];
+      const hudSpeedOptions = baseSpeedPresets.includes(state.answerRevealMs)
+        ? baseSpeedPresets
+        : [...baseSpeedPresets, state.answerRevealMs].sort((a, b) => a - b);
 
       return `
         <div class="min-h-[calc(100vh-3rem)] flex flex-col justify-between max-w-4xl mx-auto py-2">
@@ -1832,7 +1913,11 @@
                 </button>
               </div>
 
-              <div class="flex items-center gap-2 sm:gap-3">
+              <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <select id="hud-speed-select" onchange="setAnswerRevealMs(this.value); this.blur();" title="Chỉnh tốc độ chuyển câu"
+                  class="px-2.5 py-1.5 rounded-xl bg-[#181a36] hover:bg-white/15 border border-violet-400/40 text-xs sm:text-sm font-bold text-violet-200 focus:outline-none cursor-pointer transition">
+                  ${hudSpeedOptions.map((ms) => `<option value="${ms}" ${state.answerRevealMs === ms ? 'selected' : ''}>⚡ ${formatSpeedSeconds(ms)}s</option>`).join('')}
+                </select>
                 <div class="px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/10 text-xs sm:text-sm font-bold text-white">
                   Câu ${g.currentIndex + 1} / ${total}
                 </div>
@@ -1895,6 +1980,7 @@
     // Keyboard shortcuts (1-4 or A-D) during active play
     window.addEventListener('keydown', (e) => {
       if (state.view !== 'play' || state.game.isRevealing || state.game.isPaused) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       const map = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
       const idx = map[e.key.toLowerCase()];
       if (idx !== undefined) {
