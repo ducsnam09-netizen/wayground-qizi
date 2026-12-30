@@ -14,18 +14,18 @@
   <!-- SheetJS (xlsx) for Excel (.xlsx, .xls, .csv) import & template export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
-  <!-- Google Fonts: Plus Jakarta Sans & Inter (Vietnamese optimized) -->
+  <!-- Google Fonts: Be Vietnam Pro & Inter (Chuẩn dấu tiếng Việt & ký tự mũi tên) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            sans: ['Be Vietnam Pro', 'Inter', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
+            display: ['Be Vietnam Pro', 'Inter', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
           },
           colors: {
             brand: {
@@ -47,15 +47,27 @@
   <style>
     /* Custom Game & UI Polish */
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Be Vietnam Pro', 'Inter', 'Segoe UI', 'Roboto', Arial, sans-serif;
       background-color: #0f1021;
       color: #f8fafc;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
 
     h1, h2, h3, .font-display {
-      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      font-family: 'Be Vietnam Pro', 'Inter', 'Segoe UI', 'Roboto', Arial, sans-serif;
     }
+
+    /* Giữ nguyên khoảng dòng đẹp khi hiển thị số mũ / chỉ số dưới (VD: 2^n, 2^(3n), H_2O) */
+    sup, sub {
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+    sup { top: -0.45em; }
+    sub { bottom: -0.22em; }
 
     /* Animated subtle background mesh */
     .bg-mesh {
@@ -231,6 +243,18 @@
           <span>Chế độ tốc độ: Khi chọn đáp án, hệ thống hiện kết quả <strong>0.5 giây</strong> rồi lập tức chuyển sang câu tiếp theo!</span>
         </div>
 
+        <!-- Tùy chọn xáo trộn câu hỏi & đáp án (mặc định bật sẵn) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-[#0f1021] border border-white/10 hover:border-violet-400/40 cursor-pointer transition select-none">
+            <input id="toggle-shuffle-questions" type="checkbox" checked class="w-4 h-4 accent-violet-500 rounded cursor-pointer" />
+            <span class="text-xs font-semibold text-slate-200">🔀 Xáo trộn câu hỏi</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-[#0f1021] border border-white/10 hover:border-violet-400/40 cursor-pointer transition select-none">
+            <input id="toggle-shuffle-answers" type="checkbox" checked class="w-4 h-4 accent-violet-500 rounded cursor-pointer" />
+            <span class="text-xs font-semibold text-slate-200">🔀 Xáo trộn đáp án</span>
+          </label>
+        </div>
+
         <!-- Khung tiếp tục bài đang làm dở (chỉ hiện nếu thiết bị có phiên lưu trên server cho bài này) -->
         <div id="start-quiz-resume-box" class="hidden p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 space-y-2.5">
           <div class="text-xs text-emerald-200 leading-relaxed" id="start-quiz-resume-info"></div>
@@ -391,6 +415,8 @@
       // Active Game State
       pendingQuizToStart: null,
       playerName: '',
+      shuffleQuestions: true,
+      shuffleAnswers: true,
       game: {
         quiz: null,
         currentIndex: 0,
@@ -446,6 +472,46 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Chuẩn hóa văn bản tiếng Việt & làm sạch ký tự ẩn từ Excel/Word/PDF:
+     * - Đưa Unicode NFD (lỗi tách rời dấu tiếng Việt) về chuẩn dựng sẵn NFC
+     * - Chuẩn hóa xuống dòng \r\n -> \n, xóa ký tự khoảng trắng ẩn (\u00A0, \u200B, \uFEFF)
+     */
+    function normalizeVietnameseText(str) {
+      if (str === null || str === undefined) return '';
+      let text = String(str);
+      try {
+        text = text.normalize('NFC');
+      } catch (_) {}
+      return text
+        .replace(/\r\n?/g, '\n')
+        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+        .replace(/\u00A0/g, ' ')
+        .split('\n')
+        .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
+    /**
+     * Hiển thị văn bản chuẩn form: an toàn XSS, giữ nguyên xuống dòng,
+     * đồng thời tự động chuyển công thức số mũ (2^n, 4^n, (1/2)^n, 2^(3n))
+     * và chỉ số dưới (H_2O, F_1, CO_2) sang thẻ <sup> / <sub> đẹp mắt.
+     */
+    function formatRichText(str) {
+      let safe = escapeHtml(normalizeVietnameseText(str));
+      // Số mũ có ngoặc: 2^(3n), (1/2)^(n+1) -> 2<sup>3n</sup>
+      safe = safe.replace(/\^\(([^()]+)\)/g, '<sup>$1</sup>');
+      // Số mũ đơn: 2^n, 4^n, (1/2)^n, 10^-6, x^2 -> 2<sup>n</sup>
+      safe = safe.replace(/([A-Za-z0-9\)\]])\^([A-Za-z0-9+\-]+)/g, '$1<sup>$2</sup>');
+      // Chỉ số dưới có ngoặc: F_(1) -> F<sub>1</sub>
+      safe = safe.replace(/([A-Za-z0-9\)\]])_\(([^()]+)\)/g, '$1<sub>$2</sub>');
+      // Chỉ số dưới công thức Hóa/Sinh: H_2O, CO_2, F_1, A_1 -> H<sub>2</sub>O
+      safe = safe.replace(/([A-Z][a-z]?)_(\d+)/g, '$1<sub>$2</sub>');
+      return safe;
     }
 
     async function hashPassword(password) {
@@ -641,9 +707,19 @@
           } catch (_) {
             parsedHistory = [];
           }
+          let parsedQuestions = null;
+          try {
+            if (typeof data.activeGame.questionsJson === 'string' && data.activeGame.questionsJson) {
+              const qArr = JSON.parse(data.activeGame.questionsJson);
+              if (Array.isArray(qArr) && qArr.length > 0) parsedQuestions = qArr;
+            }
+          } catch (_) {
+            parsedQuestions = null;
+          }
           state.savedGameSession = {
             ...data.activeGame,
-            history: parsedHistory
+            history: parsedHistory,
+            questions: parsedQuestions
           };
         }
 
@@ -681,10 +757,11 @@
         elapsedMs: Math.max(0, Date.now() - g.startTime),
         timeLeft: savedTimeLeft,
         historyJson: JSON.stringify(g.history),
+        questionsJson: JSON.stringify(g.quiz.questions),
         updatedAt: Date.now()
       };
 
-      state.savedGameSession = { ...sessionObj, history: [...g.history] };
+      state.savedGameSession = { ...sessionObj, history: [...g.history], questions: g.quiz.questions };
       await saveDeviceSessionPatch({
         playerName: state.playerName,
         activeGame: sessionObj
@@ -1291,6 +1368,11 @@
       const nameInput = document.getElementById('player-name-input');
       nameInput.value = state.playerName || (state.currentCreator ? state.currentCreator.displayName : '');
 
+      const sqEl = document.getElementById('toggle-shuffle-questions');
+      const saEl = document.getElementById('toggle-shuffle-answers');
+      if (sqEl) sqEl.checked = state.shuffleQuestions;
+      if (saEl) saEl.checked = state.shuffleAnswers;
+
       // Hiển thị tùy chọn tiếp tục nếu thiết bị đang có tiến trình dở cho đúng bài thi này
       const resumeBox = document.getElementById('start-quiz-resume-box');
       const resumeInfo = document.getElementById('start-quiz-resume-info');
@@ -1323,8 +1405,15 @@
     window.confirmStartGame = function () {
       const rawName = document.getElementById('player-name-input').value.trim();
       state.playerName = rawName || `Khách #${Math.floor(1000 + Math.random() * 9000)}`;
+      const sqEl = document.getElementById('toggle-shuffle-questions');
+      const saEl = document.getElementById('toggle-shuffle-answers');
+      state.shuffleQuestions = sqEl ? sqEl.checked : true;
+      state.shuffleAnswers = saEl ? saEl.checked : true;
       closeStartModal();
-      startGame(state.pendingQuizToStart);
+      startGame(state.pendingQuizToStart, {
+        shuffleQuestions: state.shuffleQuestions,
+        shuffleAnswers: state.shuffleAnswers
+      });
     };
 
     window.resumeSavedGame = function () {
@@ -1333,13 +1422,19 @@
         showToast('Không tìm thấy bài thi đang làm dở!', 'warning');
         return;
       }
-      const quiz = state.quizzes.find((q) => q.id === saved.quizId);
-      if (!quiz || !quiz.questions || saved.currentIndex >= quiz.questions.length) {
+      const baseQuiz = state.quizzes.find((q) => q.id === saved.quizId);
+      const restoredQuestions = Array.isArray(saved.questions) && saved.questions.length > 0
+        ? saved.questions
+        : (baseQuiz?.questions || []);
+      if (!baseQuiz || restoredQuestions.length === 0 || saved.currentIndex >= restoredQuestions.length) {
         clearActiveGameOnServer();
         showToast('Bài thi này không còn khả dụng hoặc đã hoàn tất.', 'warning');
         renderView();
         return;
       }
+
+      // Khôi phục đúng thứ tự câu hỏi và đáp án đã xáo trộn từ phiên đang làm dở
+      const quiz = { ...baseQuiz, questions: restoredQuestions };
 
       closeStartModal();
       clearGameTimers();
@@ -1396,11 +1491,68 @@
       }
     }
 
-    function startGame(quiz) {
+    /**
+     * Thuật toán Fisher-Yates xáo trộn ngẫu nhiên công bằng, không làm thay đổi mảng gốc
+     */
+    function shuffleArray(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    /**
+     * Tạo bản sao bài thi với thứ tự câu hỏi & thứ tự đáp án A/B/C/D đã xáo trộn
+     * nhưng vẫn bảo toàn chính xác chỉ số đáp án đúng (correctIndex)
+     */
+    function preparePlayableQuiz(quiz, { shuffleQuestions = true, shuffleAnswers = true } = {}) {
+      let preparedQuestions = (quiz.questions || []).map((q) => {
+        const rawOptions = Array.isArray(q.options) ? [...q.options] : ['', '', '', ''];
+        const origCorrect = Math.min(rawOptions.length - 1, Math.max(0, Number(q.correctIndex) || 0));
+
+        if (!shuffleAnswers) {
+          return {
+            ...q,
+            options: rawOptions,
+            correctIndex: origCorrect
+          };
+        }
+
+        const paired = rawOptions.map((optText, idx) => ({
+          text: optText,
+          isCorrect: idx === origCorrect
+        }));
+        const shuffledPaired = shuffleArray(paired);
+        const newCorrectIdx = shuffledPaired.findIndex((item) => item.isCorrect);
+
+        return {
+          ...q,
+          options: shuffledPaired.map((item) => item.text),
+          correctIndex: newCorrectIdx >= 0 ? newCorrectIdx : 0
+        };
+      });
+
+      if (shuffleQuestions && preparedQuestions.length > 1) {
+        preparedQuestions = shuffleArray(preparedQuestions);
+      }
+
+      return {
+        ...quiz,
+        questions: preparedQuestions
+      };
+    }
+
+    function startGame(quiz, options = {}) {
       clearGameTimers();
-      const firstLimit = Math.max(5, Number(quiz.questions[0].timeLimit) || Number(quiz.defaultTime) || 15);
+      const playableQuiz = preparePlayableQuiz(quiz, {
+        shuffleQuestions: options.shuffleQuestions !== undefined ? options.shuffleQuestions : true,
+        shuffleAnswers: options.shuffleAnswers !== undefined ? options.shuffleAnswers : true
+      });
+      const firstLimit = Math.max(5, Number(playableQuiz.questions[0].timeLimit) || Number(playableQuiz.defaultTime) || 15);
       state.game = {
-        quiz,
+        quiz: playableQuiz,
         currentIndex: 0,
         score: 0,
         correctCount: 0,
@@ -1658,6 +1810,13 @@
       const q = g.quiz.questions[g.currentIndex];
       const total = g.quiz.questions.length;
       const letters = ['A', 'B', 'C', 'D'];
+      const cleanQuestion = normalizeVietnameseText(q.text);
+      const isMultiLine = cleanQuestion.includes('\n');
+      const qLength = cleanQuestion.length;
+      const questionSizeClass = (isMultiLine || qLength > 150)
+        ? 'text-base sm:text-xl leading-relaxed'
+        : (qLength > 85 ? 'text-lg sm:text-2xl leading-snug' : 'text-xl sm:text-3xl leading-snug');
+      const questionAlignClass = isMultiLine ? 'text-left w-full' : 'text-center';
 
       return `
         <div class="min-h-[calc(100vh-3rem)] flex flex-col justify-between max-w-4xl mx-auto py-2">
@@ -1703,10 +1862,10 @@
               <div id="instant-feedback-pill" class="hidden"></div>
             </div>
 
-            <div class="rounded-3xl bg-[#181a36] border border-white/15 p-6 sm:p-10 shadow-2xl text-center min-h-[160px] sm:min-h-[200px] flex flex-col items-center justify-center animate-pop">
-              <span class="text-xs font-semibold uppercase tracking-wider text-violet-300 mb-2">${escapeHtml(g.quiz.title)}</span>
-              <h2 class="font-display font-extrabold text-xl sm:text-3xl text-white leading-snug">
-                ${escapeHtml(q.text)}
+            <div class="rounded-3xl bg-[#181a36] border border-white/15 p-6 sm:p-9 shadow-2xl min-h-[160px] sm:min-h-[200px] flex flex-col items-center justify-center animate-pop">
+              <span class="text-xs font-semibold uppercase tracking-wider text-violet-300 mb-2.5 text-center">${escapeHtml(g.quiz.title)}</span>
+              <h2 class="font-display font-bold text-white whitespace-pre-line break-words ${questionSizeClass} ${questionAlignClass}">
+                ${formatRichText(cleanQuestion)}
               </h2>
             </div>
 
@@ -1718,8 +1877,8 @@
                   <span class="reveal-icon w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/25 font-display font-extrabold text-base sm:text-lg flex items-center justify-center shrink-0">
                     ${letters[idx]}
                   </span>
-                  <span class="font-semibold text-sm sm:text-lg leading-snug flex-1">
-                    ${escapeHtml(opt)}
+                  <span class="font-semibold text-sm sm:text-lg leading-snug flex-1 whitespace-pre-line break-words">
+                    ${formatRichText(opt)}
                   </span>
                 </button>
               `).join('')}
@@ -1760,20 +1919,20 @@
       const reviewCards = g.history.map((item, idx) => `
         <div class="p-4 rounded-2xl bg-[#14162c] border ${item.isCorrect ? 'border-emerald-500/30' : 'border-rose-500/30'} flex flex-col gap-2">
           <div class="flex items-start justify-between gap-2">
-            <div class="font-semibold text-sm text-white">Câu ${idx + 1}: ${escapeHtml(item.question)}</div>
+            <div class="font-semibold text-sm text-white whitespace-pre-line break-words leading-relaxed">Câu ${idx + 1}: ${formatRichText(item.question)}</div>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${item.isCorrect ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
               ${item.isCorrect ? `+${item.earned} đ` : (item.selectedIndex === -2 ? 'Chưa làm' : 'Sai')}
             </span>
           </div>
           <div class="text-xs flex flex-wrap gap-x-4 gap-y-1">
-            <span class="text-emerald-300 font-semibold">✓ Đáp án đúng: ${letters[item.correctIndex]}. ${escapeHtml(item.options[item.correctIndex])}</span>
+            <span class="text-emerald-300 font-semibold">✓ Đáp án đúng: ${letters[item.correctIndex]}. ${formatRichText(item.options[item.correctIndex])}</span>
             ${!item.isCorrect ? `
               <span class="text-rose-300">✕ Bạn chọn: ${
                 item.selectedIndex === -2
                   ? 'Chưa trả lời (Nộp bài sớm)'
                   : item.selectedIndex === -1
                     ? 'Hết giờ'
-                    : `${letters[item.selectedIndex]}. ${escapeHtml(item.options[item.selectedIndex])}`
+                    : `${letters[item.selectedIndex]}. ${formatRichText(item.options[item.selectedIndex])}`
               }</span>
             ` : ''}
           </div>
@@ -2214,10 +2373,28 @@ CHỈ trả về JSON hợp lệ theo định dạng mảng sau, không thêm ma
       reader.onload = (evt) => {
         try {
           const data = new Uint8Array(evt.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
+          const isCsv = /\.csv$/i.test(file.name);
+          let workbook;
+
+          if (isCsv) {
+            // Giải mã chuẩn UTF-8 / UTF-16 cho file .csv để tránh lỗi font tiếng Việt trên Windows
+            let decodedText = '';
+            if (data.length >= 2 && data[0] === 0xFF && data[1] === 0xFE) {
+              decodedText = new TextDecoder('utf-16le').decode(data);
+            } else if (data.length >= 2 && data[0] === 0xFE && data[1] === 0xFF) {
+              decodedText = new TextDecoder('utf-16be').decode(data);
+            } else {
+              decodedText = new TextDecoder('utf-8').decode(data);
+            }
+            decodedText = decodedText.replace(/^\uFEFF/, '');
+            workbook = XLSX.read(decodedText, { type: 'string', raw: false });
+          } else {
+            workbook = XLSX.read(data, { type: 'array', codepage: 65001 });
+          }
+
           const firstSheetName = workbook.SheetNames[0];
           const sheet = workbook.Sheets[firstSheetName];
-          const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+          const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
 
           if (!matrix || matrix.length === 0) {
             showToast('File Excel trống, không có dữ liệu câu hỏi.', 'warning');
@@ -2229,7 +2406,7 @@ CHỈ trả về JSON hợp lệ theo định dạng mảng sau, không thêm ma
           let colMap = null;
 
           for (let r = 0; r < Math.min(matrix.length, 5); r++) {
-            const row = matrix[r].map((cell) => String(cell || '').trim().toLowerCase());
+            const row = matrix[r].map((cell) => normalizeVietnameseText(cell).toLowerCase());
             const qIdx = row.findIndex((h) => h.includes('question text') || h === 'question' || h.includes('câu hỏi') || h.includes('nội dung câu hỏi'));
             const opt1Idx = row.findIndex((h) => h === 'option 1' || h === 'đáp án a' || h === 'a' || h === 'lựa chọn 1' || h === 'lựa chọn a');
 
@@ -2259,7 +2436,7 @@ CHỈ trả về JSON hợp lệ theo định dạng mảng sau, không thêm ma
 
           for (let r = startRow; r < matrix.length; r++) {
             const row = matrix[r];
-            if (!row || row.every((c) => String(c || '').trim() === '')) continue;
+            if (!row || row.every((c) => normalizeVietnameseText(c) === '')) continue;
 
             let qText = '';
             let opts = [];
@@ -2267,33 +2444,33 @@ CHỈ trả về JSON hợp lệ theo định dạng mảng sau, không thêm ma
             let rawTime = '';
 
             if (colMap) {
-              qText = String(row[colMap.q] ?? '').trim();
+              qText = normalizeVietnameseText(row[colMap.q]);
               opts = [
-                String(row[colMap.o1] ?? '').trim(),
-                String(row[colMap.o2] ?? '').trim(),
-                String(row[colMap.o3] ?? '').trim(),
-                String(row[colMap.o4] ?? '').trim()
+                normalizeVietnameseText(row[colMap.o1]),
+                normalizeVietnameseText(row[colMap.o2]),
+                normalizeVietnameseText(row[colMap.o3]),
+                normalizeVietnameseText(row[colMap.o4])
               ];
               rawAns = colMap.ans >= 0 ? row[colMap.ans] : '';
               rawTime = colMap.time >= 0 ? row[colMap.time] : '';
             } else {
               // Tự động nhận biết nếu cột đầu là STT (chỉ chứa số)
-              const firstCell = String(row[0] ?? '').trim();
-              const offset = /^\d+$/.test(firstCell) && String(row[1] ?? '').trim().length > 2 ? 1 : 0;
-              qText = String(row[offset] ?? '').trim();
+              const firstCell = normalizeVietnameseText(row[0]);
+              const offset = /^\d+$/.test(firstCell) && normalizeVietnameseText(row[1]).length > 2 ? 1 : 0;
+              qText = normalizeVietnameseText(row[offset]);
               opts = [
-                String(row[offset + 1] ?? '').trim(),
-                String(row[offset + 2] ?? '').trim(),
-                String(row[offset + 3] ?? '').trim(),
-                String(row[offset + 4] ?? '').trim()
+                normalizeVietnameseText(row[offset + 1]),
+                normalizeVietnameseText(row[offset + 2]),
+                normalizeVietnameseText(row[offset + 3]),
+                normalizeVietnameseText(row[offset + 4])
               ];
               rawAns = row[offset + 5];
               rawTime = row[offset + 6];
             }
 
-            if (!qText || opts.filter(Boolean).length < 2) continue;
+            if (!qText || opts.filter((o) => o !== '').length < 2) continue;
 
-            const safeOpts = opts.map((o, idx) => o || `Đáp án ${['A', 'B', 'C', 'D'][idx]}`);
+            const safeOpts = opts.map((o, idx) => (o !== '' ? o : `Đáp án ${['A', 'B', 'C', 'D'][idx]}`));
             const correctIndex = resolveCorrectIndexFromCell(rawAns, safeOpts);
             const parsedTime = Number(String(rawTime || '').replace(/[^0-9]/g, ''));
             const timeLimit = parsedTime >= 5 && parsedTime <= 300 ? parsedTime : (state.editor.defaultTime || 15);
@@ -2404,12 +2581,12 @@ CHỈ trả về JSON hợp lệ theo định dạng mảng sau, không thêm ma
 
       const validQuestions = ed.questions
         .map((q) => ({
-          text: q.text.trim(),
-          options: q.options.map((o) => o.trim()),
+          text: normalizeVietnameseText(q.text),
+          options: q.options.map((o) => normalizeVietnameseText(o)),
           correctIndex: Number(q.correctIndex) || 0,
           timeLimit: Math.max(5, Number(q.timeLimit) || Number(ed.defaultTime) || 15)
         }))
-        .filter((q) => q.text && q.options.every(Boolean));
+        .filter((q) => q.text && q.options.every((o) => o !== ''));
 
       if (validQuestions.length === 0) {
         showToast('Cần ít nhất 1 câu hỏi điền đầy đủ nội dung và cả 4 đáp án A, B, C, D!', 'warning');
@@ -2576,8 +2753,8 @@ CHỈ trả về JSON hợp lệ theo định dạng mảng sau, không thêm ma
 
             <div>
               <label class="block text-xs font-semibold text-slate-400 mb-1.5">Nội dung câu hỏi</label>
-              <textarea rows="2" oninput="updateQuestionField(${qIdx}, 'text', this.value)" placeholder="Nhập câu hỏi tại đây..."
-                class="w-full px-4 py-3 rounded-2xl bg-[#0f1021] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-400 resize-y">${escapeHtml(q.text)}</textarea>
+              <textarea rows="${Math.min(8, Math.max(2, (String(q.text || '').match(/\n/g) || []).length + 1))}" oninput="updateQuestionField(${qIdx}, 'text', this.value)" placeholder="Nhập câu hỏi tại đây... (Hỗ trợ xuống dòng và công thức như 2^n, 2^(3n), H_2O)"
+                class="w-full px-4 py-3 rounded-2xl bg-[#0f1021] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-400 resize-y leading-relaxed">${escapeHtml(q.text)}</textarea>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
