@@ -152,7 +152,7 @@
         <button id="nav-leaderboard" onclick="navigate('leaderboard')" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition">
           Bảng xếp hạng
         </button>
-        <button id="nav-studio" onclick="navigate('studio')" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5">
+        <button id="nav-studio" onclick="navigate('studio')" class="nav-tab hidden px-4 py-2 rounded-xl text-sm font-semibold transition items-center gap-1.5">
           <span>Up bài / Studio</span>
           <span class="px-1.5 py-0.5 text-[10px] rounded-md bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/30">AI</span>
         </button>
@@ -171,14 +171,6 @@
           </svg>
         </button>
 
-        <!-- Deploy Info Button -->
-        <button onclick="openDeployModal()" title="Hướng dẫn Database, GitHub, Vercel" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-          </svg>
-          <span>Deploy</span>
-        </button>
-
         <!-- Creator Auth Container -->
         <div id="header-auth-area"></div>
       </div>
@@ -188,8 +180,7 @@
     <div class="md:hidden flex items-center justify-around px-2 py-2 border-t border-white/10 bg-[#121329]">
       <button onclick="navigate('explore')" id="mnav-explore" class="mnav-tab flex-1 py-1.5 rounded-xl text-xs font-semibold text-center">Khám phá</button>
       <button onclick="navigate('leaderboard')" id="mnav-leaderboard" class="mnav-tab flex-1 py-1.5 rounded-xl text-xs font-semibold text-center">Xếp hạng</button>
-      <button onclick="navigate('studio')" id="mnav-studio" class="mnav-tab flex-1 py-1.5 rounded-xl text-xs font-semibold text-center">Up bài AI</button>
-      <button onclick="openDeployModal()" class="flex-1 py-1.5 rounded-xl text-xs font-semibold text-center text-emerald-300">Deploy</button>
+      <button onclick="navigate('studio')" id="mnav-studio" class="mnav-tab hidden flex-1 py-1.5 rounded-xl text-xs font-semibold text-center">Up bài AI</button>
     </div>
   </header>
 
@@ -307,83 +298,6 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL: DEPLOY GUIDE (DATABASE + GITHUB + VERCEL)                      -->
-  <!-- ===================================================================== -->
-  <div id="modal-deploy" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-    <div class="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-3xl bg-[#181a33] border border-white/15 shadow-2xl overflow-hidden animate-pop">
-      <div class="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-violet-900/40 to-emerald-900/30">
-        <div>
-          <h3 class="font-display font-extrabold text-xl text-white">Hướng dẫn Deploy: Database • GitHub • Vercel</h3>
-          <p class="text-xs text-slate-300 mt-0.5">Toàn bộ web nằm gọn trong 1 file <code class="text-emerald-300 font-mono">index.html</code> — sẵn sàng chạy online!</p>
-        </div>
-        <button onclick="closeDeployModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">✕</button>
-      </div>
-
-      <div class="p-5 sm:p-6 overflow-y-auto space-y-5 text-sm text-slate-200 leading-relaxed">
-        <!-- Step 1: Database -->
-        <div class="p-4 rounded-2xl bg-[#0f1021] border border-white/10">
-          <div class="flex items-center gap-2 font-display font-bold text-amber-300 mb-2">
-            <span class="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-xs">1</span>
-            <span>Kết nối Database (Firebase Firestore miễn phí)</span>
-          </div>
-          <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-300">
-            <li>Vào <span class="text-white font-semibold">console.firebase.google.com</span> → Tạo Project mới → Bật <strong>Authentication (Anonymous)</strong> và <strong>Firestore Database</strong>.</li>
-            <li>Vào <em>Project Settings → Your apps → Web (&lt;/&gt;)</em> để lấy object <code class="text-violet-300">firebaseConfig</code>.</li>
-            <li>Mở file <code class="text-emerald-300">index.html</code>, tìm hằng số <code class="text-amber-300">FALLBACK_FIREBASE_CONFIG</code> và dán thông tin cấu hình của bạn vào.</li>
-            <li>Trong tab <em>Firestore Rules</em>, cho phép đọc/ghi các collection trong <code class="text-violet-300">/artifacts/{appId}/public/data/{col}</code>.</li>
-          </ol>
-        </div>
-
-        <!-- Step 2: Gemini API -->
-        <div class="p-4 rounded-2xl bg-[#0f1021] border border-white/10">
-          <div class="flex items-center gap-2 font-display font-bold text-fuchsia-300 mb-2">
-            <span class="w-6 h-6 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/40 flex items-center justify-center text-xs">2</span>
-            <span>Tích hợp Gemini API Key của bạn</span>
-          </div>
-          <p class="text-xs sm:text-sm text-slate-300">
-            Trong mục <strong>Up bài / Studio → Trợ lý Gemini AI</strong>, bạn có thể dán trực tiếp API Key lấy từ <strong>Google AI Studio (aistudio.google.com)</strong>. Hoặc bạn có thể điền sẵn vào biến <code class="text-fuchsia-300">DEFAULT_CUSTOM_GEMINI_KEY</code> trong code trước khi đẩy lên Vercel.
-          </p>
-        </div>
-
-        <!-- Step 3: GitHub -->
-        <div class="p-4 rounded-2xl bg-[#0f1021] border border-white/10">
-          <div class="flex items-center gap-2 font-display font-bold text-sky-300 mb-2">
-            <span class="w-6 h-6 rounded-full bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-xs">3</span>
-            <span>Đưa code lên GitHub</span>
-          </div>
-          <div class="bg-black/40 rounded-xl p-3 font-mono text-xs text-sky-200 overflow-x-auto relative">
-            <pre id="git-cmd-block">git init
-git add index.html
-git commit -m "Deploy Wayground Qizi"
-git branch -M main
-git remote add origin https://github.com/TEN_USER/wayground-qizi.git
-git push -u origin main</pre>
-            <button onclick="copyTextFromEl('git-cmd-block')" class="mt-2 px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-[11px] font-sans font-semibold transition">Sao chép lệnh Git</button>
-          </div>
-        </div>
-
-        <!-- Step 4: Vercel -->
-        <div class="p-4 rounded-2xl bg-[#0f1021] border border-white/10">
-          <div class="flex items-center gap-2 font-display font-bold text-emerald-300 mb-2">
-            <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-xs">4</span>
-            <span>Deploy lên Vercel trong 30 giây</span>
-          </div>
-          <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-300">
-            <li>Truy cập <span class="text-white font-semibold">vercel.com</span> và đăng nhập bằng tài khoản GitHub.</li>
-            <li>Bấm <strong>Add New → Project</strong> → Chọn repository <code class="text-emerald-300">wayground-qizi</code>.</li>
-            <li>Giữ nguyên <em>Framework Preset: Other</em> (không cần lệnh build) → Bấm <strong>Deploy</strong>.</li>
-            <li>Xong! Bạn sẽ nhận được đường link <code class="text-emerald-300">https://wayground-qizi.vercel.app</code> hoạt động ngay lập tức.</li>
-          </ol>
-        </div>
-      </div>
-
-      <div class="p-4 border-t border-white/10 flex justify-end bg-[#14162c]">
-        <button onclick="closeDeployModal()" class="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold text-sm transition">Đã hiểu</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
   <!-- TOAST NOTIFICATION CONTAINER                                          -->
   <!-- ===================================================================== -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
@@ -416,157 +330,14 @@ git push -u origin main</pre>
 
     // Nếu muốn nhúng sẵn Gemini API key cho bản Vercel, điền vào đây (hoặc nhập trực tiếp trên giao diện Studio).
     // Lưu ý: Trên môi trường Canvas, để chuỗi rỗng "" sẽ tự động dùng API tích hợp sẵn.
-    const DEFAULT_CUSTOM_GEMINI_KEY = "";
+    const DEFAULT_CUSTOM_GEMINI_KEY = "AQ.Ab8RN6KvSPk9OXDHOtBitERwYYQmWJVKEtGw-jSj44sGYRLdMQ";
 
     // Thời gian hiển thị đáp án trước khi tự động chuyển câu (đúng 0.5 giây = 500ms)
     const ANSWER_REVEAL_MS = 500;
 
     // =========================================================================
-    // 2. STARTER DEMO QUIZZES (Hiển thị ngay để người dùng chơi thử không cần chờ)
+    // 2. THEME GRADIENTS & CATEGORIES
     // =========================================================================
-    const STARTER_QUIZZES = [
-      {
-        id: 'demo-tech-ai',
-        title: 'Khám phá Trí tuệ Nhân tạo & Lập trình Web',
-        description: 'Kiểm tra phản xạ nhanh về HTML, JS, AI và công nghệ hiện đại.',
-        category: 'Công nghệ',
-        coverGradient: 'from-violet-600 via-indigo-600 to-cyan-500',
-        authorName: 'Wayground Official',
-        authorUsername: 'system',
-        defaultTime: 15,
-        playCount: 42,
-        createdAt: Date.now() - 86400000 * 3,
-        questions: [
-          {
-            text: 'Thẻ HTML nào dùng để chèn một đoạn mã JavaScript vào trang web?',
-            options: ['<javascript>', '<script>', '<js>', '<code>'],
-            correctIndex: 1,
-            timeLimit: 15
-          },
-          {
-            text: 'Gemini là mô hình trí tuệ nhân tạo đa phương thức được phát triển bởi công ty nào?',
-            options: ['OpenAI', 'Meta', 'Google', 'Microsoft'],
-            correctIndex: 2,
-            timeLimit: 15
-          },
-          {
-            text: 'Nền tảng nào chuyên dùng để host mã nguồn với Git?',
-            options: ['GitHub', 'Photoshop', 'Figma', 'Excel'],
-            correctIndex: 0,
-            timeLimit: 15
-          },
-          {
-            text: 'CSS viết tắt của cụm từ tiếng Anh nào?',
-            options: [
-              'Computer Style Sheets',
-              'Creative Style System',
-              'Cascading Style Sheets',
-              'Colorful Styling Script'
-            ],
-            correctIndex: 2,
-            timeLimit: 15
-          },
-          {
-            text: 'Trong JavaScript, từ khóa nào khai báo một hằng số không thể gán lại giá trị?',
-            options: ['var', 'let', 'const', 'static'],
-            correctIndex: 2,
-            timeLimit: 15
-          }
-        ]
-      },
-      {
-        id: 'demo-vn-history',
-        title: 'Hào Khí Lịch Sử & Địa Lý Việt Nam',
-        description: 'Những dấu mốc vàng son và kiến thức thú vị về đất nước hình chữ S.',
-        category: 'Lịch sử',
-        coverGradient: 'from-rose-600 via-orange-500 to-amber-500',
-        authorName: 'Cô Minh Thư',
-        authorUsername: 'system',
-        defaultTime: 15,
-        playCount: 68,
-        createdAt: Date.now() - 86400000 * 2,
-        questions: [
-          {
-            text: 'Chiến thắng Điện Biên Phủ lừng lẫy năm châu diễn ra vào năm nào?',
-            options: ['1945', '1954', '1968', '1975'],
-            correctIndex: 1,
-            timeLimit: 15
-          },
-          {
-            text: 'Đỉnh núi cao nhất Việt Nam được mệnh danh là "Nóc nhà Đông Dương" tên là gì?',
-            options: ['Bà Đen', 'Ngọc Linh', 'Fansipan', 'Bạch Mã'],
-            correctIndex: 2,
-            timeLimit: 15
-          },
-          {
-            text: 'Ai là vị vua đầu tiên lập ra nhà Lý và dời đô về Thăng Long năm 1010?',
-            options: ['Lý Công Uẩn', 'Lý Thường Kiệt', 'Trần Thái Tông', 'Lê Lợi'],
-            correctIndex: 0,
-            timeLimit: 15
-          },
-          {
-            text: 'Đồng bằng lớn nhất và là vựa lúa lớn nhất của Việt Nam là vùng nào?',
-            options: [
-              'Đồng bằng sông Hồng',
-              'Đồng bằng duyên hải miền Trung',
-              'Đồng bằng sông Cửu Long',
-              'Cao nguyên Lâm Viên'
-            ],
-            correctIndex: 2,
-            timeLimit: 15
-          }
-        ]
-      },
-      {
-        id: 'demo-english-speed',
-        title: 'English Speed Challenge — Từ Vựng Giao Tiếp',
-        description: 'Luyện phản xạ tiếng Anh siêu tốc với nhịp chuyển câu 0.5 giây!',
-        category: 'Tiếng Anh',
-        coverGradient: 'from-emerald-600 via-teal-600 to-sky-500',
-        authorName: 'Mr. David Nguyen',
-        authorUsername: 'system',
-        defaultTime: 12,
-        playCount: 35,
-        createdAt: Date.now() - 86400000,
-        questions: [
-          {
-            text: 'What is the synonym (từ đồng nghĩa) of "Rapid"?',
-            options: ['Slow', 'Fast', 'Heavy', 'Quiet'],
-            correctIndex: 1,
-            timeLimit: 12
-          },
-          {
-            text: 'Choose the correct sentence:',
-            options: [
-              'She go to school every day.',
-              'She going to school every day.',
-              'She goes to school every day.',
-              'She gone to school every day.'
-            ],
-            correctIndex: 2,
-            timeLimit: 12
-          },
-          {
-            text: 'What does "Break a leg!" mean in English?',
-            options: [
-              'Be careful not to fall',
-              'Good luck!',
-              'Take a rest',
-              'Run faster'
-            ],
-            correctIndex: 1,
-            timeLimit: 12
-          },
-          {
-            text: 'Which word means "Kiên trì / Bền bỉ"?',
-            options: ['Perseverance', 'Hesitation', 'Negligence', 'Confusion'],
-            correctIndex: 0,
-            timeLimit: 12
-          }
-        ]
-      }
-    ];
-
     const COVER_GRADIENTS = [
       { id: 'violet', label: 'Tím Vũ Trụ', cls: 'from-violet-600 via-indigo-600 to-cyan-500' },
       { id: 'rose', label: 'Đỏ Hoàng Hôn', cls: 'from-rose-600 via-orange-500 to-amber-500' },
@@ -590,7 +361,7 @@ git push -u origin main</pre>
       soundEnabled: true,
 
       // Data synced from Firestore
-      quizzes: [...STARTER_QUIZZES],
+      quizzes: [],
       leaderboard: [],
       creators: [],
 
@@ -752,14 +523,8 @@ git push -u origin main</pre>
             });
           });
 
-          // Merge starter quizzes if not overridden in DB so players always have content
-          const remoteIds = new Set(remoteQuizzes.map((q) => q.id));
-          const merged = [
-            ...remoteQuizzes,
-            ...STARTER_QUIZZES.filter((sq) => !remoteIds.has(sq.id))
-          ];
-          merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          state.quizzes = merged;
+          remoteQuizzes.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          state.quizzes = remoteQuizzes;
 
           if (state.view === 'explore' || state.view === 'studio' || state.view === 'leaderboard') {
             renderView();
@@ -1025,8 +790,11 @@ git push -u origin main</pre>
     window.logoutCreator = function () {
       state.currentCreator = null;
       renderHeaderAuth();
+      updateNavActiveStyles();
       showToast('Đã đăng xuất tài khoản tạo bài.', 'info');
       if (state.view === 'studio') {
+        navigate('explore');
+      } else {
         renderView();
       }
     };
@@ -1049,22 +817,24 @@ git push -u origin main</pre>
         `;
       } else {
         container.innerHTML = `
-          <div class="flex items-center gap-1.5">
-            <button onclick="openAuthModal('login')" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs sm:text-sm font-semibold transition">
-              Đăng nhập
-            </button>
-            <button onclick="openAuthModal('register')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-violet-600/25 transition">
-              Đăng ký Up bài
-            </button>
-          </div>
+          <button onclick="openAuthModal('login')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-violet-600/25 transition">
+            Đăng nhập
+          </button>
         `;
       }
+      updateNavActiveStyles();
     }
 
     // =========================================================================
     // 8. NAVIGATION & VIEW ROUTER
     // =========================================================================
     window.navigate = function (viewName) {
+      // Chỉ cho phép truy cập Studio tạo bài khi đã đăng nhập
+      if (viewName === 'studio' && !state.currentCreator) {
+        openAuthModal('login', () => navigate('studio'));
+        return;
+      }
+
       // Stop any active game timers if leaving game view
       if (state.view === 'play' && viewName !== 'play') {
         clearGameTimers();
@@ -1089,11 +859,19 @@ git push -u origin main</pre>
     };
 
     function updateNavActiveStyles() {
+      const isLoggedIn = Boolean(state.currentCreator);
       const views = ['explore', 'leaderboard', 'studio'];
       views.forEach((v) => {
         const btn = document.getElementById(`nav-${v}`);
         const mbtn = document.getElementById(`mnav-${v}`);
         const active = state.view === v;
+
+        if (v === 'studio' && !isLoggedIn) {
+          if (btn) btn.className = 'nav-tab hidden';
+          if (mbtn) mbtn.className = 'mnav-tab hidden';
+          return;
+        }
+
         if (btn) {
           btn.className = active
             ? 'nav-tab px-4 py-2 rounded-xl text-sm font-bold bg-violet-600 text-white shadow-md shadow-violet-600/30 transition flex items-center gap-1.5'
@@ -1203,10 +981,16 @@ git push -u origin main</pre>
           }).join('')
         : `
           <div class="col-span-full text-center py-16 rounded-3xl bg-white/5 border border-white/10">
-            <div class="text-4xl mb-3">🔍</div>
-            <h3 class="font-display font-bold text-lg text-white">Không tìm thấy bài trắc nghiệm phù hợp</h3>
-            <p class="text-sm text-slate-400 mt-1">Thử từ khóa khác hoặc tạo ngay bộ đề mới bằng trợ lý Gemini AI!</p>
-            <button onclick="navigate('studio')" class="mt-4 px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition">Tạo bài thi mới</button>
+            <div class="text-4xl mb-3">${state.quizzes.length === 0 ? '📝' : '🔍'}</div>
+            <h3 class="font-display font-bold text-lg text-white">${state.quizzes.length === 0 ? 'Chưa có bài trắc nghiệm nào' : 'Không tìm thấy bài trắc nghiệm phù hợp'}</h3>
+            <p class="text-sm text-slate-400 mt-1">${
+              state.quizzes.length === 0
+                ? (state.currentCreator ? 'Hãy tạo ngay bộ câu hỏi đầu tiên bằng tay hoặc với trợ lý Gemini AI!' : 'Hiện chưa có bài thi nào được đăng. Hãy quay lại sau nhé!')
+                : 'Thử tìm kiếm với từ khóa hoặc danh mục khác nhé!'
+            }</p>
+            ${state.currentCreator ? `
+              <button onclick="navigate('studio')" class="mt-4 px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition">Tạo bài thi mới</button>
+            ` : ''}
           </div>
         `;
 
@@ -1226,7 +1010,7 @@ git push -u origin main</pre>
                 Chinh phục tri thức cùng <span class="bg-gradient-to-r from-violet-400 via-fuchsia-400 to-amber-300 bg-clip-text text-transparent">Wayground Qizi</span>
               </h1>
               <p class="text-slate-300 text-sm sm:text-base mt-3 max-w-2xl leading-relaxed">
-                Chọn bất kỳ bộ câu hỏi nào để thi đấu xếp hạng ngay lập tức. Bạn là giáo viên hoặc người sáng tạo? Đăng nhập để tạo đề thủ công hoặc dùng <strong>Gemini AI</strong> soạn bài chỉ trong vài giây!
+                Chọn bất kỳ bộ câu hỏi nào để thi đấu xếp hạng ngay lập tức — không cần tạo tài khoản, trả lời siêu tốc và ghi danh lên bảng vàng!
               </p>
 
               <!-- Search Bar -->
@@ -1240,9 +1024,11 @@ git push -u origin main</pre>
                     placeholder="Tìm kiếm bài thi, chủ đề, tác giả..."
                     class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#0f1021]/90 border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/30" />
                 </div>
-                <button onclick="navigate('studio')" class="px-6 py-3.5 rounded-2xl bg-white text-[#14162c] hover:bg-violet-100 font-display font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 whitespace-nowrap">
-                  <span>✨ Tạo bài với Gemini AI</span>
-                </button>
+                ${state.currentCreator ? `
+                  <button onclick="navigate('studio')" class="px-6 py-3.5 rounded-2xl bg-white text-[#14162c] hover:bg-violet-100 font-display font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 whitespace-nowrap">
+                    <span>✨ Tạo bài với Gemini AI</span>
+                  </button>
+                ` : ''}
               </div>
             </div>
           </section>
@@ -2344,13 +2130,13 @@ Mỗi câu hỏi BẮT BUỘC có đúng 4 đáp án lựa chọn (options) và 
               </div>
             </div>
 
-            <!-- Optional User Gemini API Key Input -->
+            <!-- User Gemini API Key Input -->
             <div class="p-3.5 rounded-2xl bg-black/25 border border-white/10">
               <label class="block text-xs font-semibold text-violet-200 mb-1.5">
-                🔑 Gemini API Key của bạn <span class="font-normal text-slate-400">(Để trống để dùng API tích hợp sẵn trên Canvas; dán key Google AI Studio khi deploy lên Vercel)</span>
+                🔑 Gemini API Key của bạn <span class="font-normal text-emerald-300">(Đã tích hợp sẵn API Key của bạn — có thể thay đổi trực tiếp nếu cần)</span>
               </label>
               <input type="password" value="${escapeHtml(state.customGeminiKey)}" oninput="setCustomGeminiKey(this.value)"
-                placeholder="AIzaSy... (Tùy chọn)"
+                placeholder="AQ... hoặc AIzaSy..."
                 class="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1021] border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-fuchsia-400" />
             </div>
 
@@ -2417,18 +2203,8 @@ Mỗi câu hỏi BẮT BUỘC có đúng 4 đáp án lựa chọn (options) và 
     // =========================================================================
     // 15. DEPLOY MODAL CONTROLS & BOOTSTRAP
     // =========================================================================
-    window.openDeployModal = function () {
-      const m = document.getElementById('modal-deploy');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    };
-
-    window.closeDeployModal = function () {
-      const m = document.getElementById('modal-deploy');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    };
-
+    // 15. BOOTSTRAP
+    // =========================================================================
     // Expose renderView globally for inline color swatch refresh
     window.renderView = renderView;
 
